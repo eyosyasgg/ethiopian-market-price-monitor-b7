@@ -83,3 +83,52 @@ def parser():
     resolution.add_argument("--decision", choices=("Keep", "Follow up", "Insufficient evidence"), required=True)
     resolution.add_argument("--reason", required=True)
     return cli
+
+
+def run(connection, args):
+    command = args.command
+    if command == "import":
+        return load(connection, args.markets, args.prices)
+    if command == "b7":
+        return dict(selection=B7, markets={3672: "Chifra", 511: "Abaala"},
+                    comparison=report(connection, "compare", B7)[0], b7=report(connection, "b7", B7))
+    if command in {"history", "compare", "changes", "coverage"}:
+        params = {key: value for key, value in vars(args).items() if key not in {"command", "service"}}
+        if args.start > args.end:
+            raise ValueError("start must precede or equal end")
+        if command == "compare" and args.market == args.other_market:
+            raise ValueError("choose two different markets")
+        params["flags"] = list(dict.fromkeys(args.flags))
+        return dict(selection=params, rows=report(connection, command, params))
+    if command == "queue":
+        return connection.execute("""
+            SELECT * FROM monitor.review_queue
+            ORDER BY CASE priority WHEN 'high' THEN 0 ELSE 1 END, opened_at, case_id
+        """).fetchall()
+    if command == "cases":
+        return connection.execute("""
+            SELECT * FROM monitor.case_history
+            WHERE (%s::bigint IS NULL OR observation_id = %s) ORDER BY case_id
+        """, (args.observation, args.observation)).fetchall()
+    if command == "file":
+        return connection.execute("SELECT * FROM monitor.file_case(%s, %s, %s)",
+                                  (args.observation, args.reason, args.priority)).fetchone()
+    return connection.execute("SELECT monitor.resolve_case(%s, %s, %s) AS resolved",
+                              (args.case_id, args.decision, args.reason)).fetchone()
+
+
+def main():
+    args = parser().parse_args()
+    options = {"service": args.service} if args.service else {}
+    try:
+        with psycopg.connect(**options, row_factory=dict_row) as connection:
+            result = run(connection, args)
+    except (ValueError, OSError, psycopg.Error) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(json.dumps(result, default=str, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

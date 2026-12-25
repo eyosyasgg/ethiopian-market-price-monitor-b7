@@ -1,21 +1,29 @@
 # Ethiopian Market Price Monitor
 
-**CS2030 · Section B · Group 7 · Reference implementation**
+CS2030 · Section B · Group 7
 
-This repository organizes an existing worked example generated with OpenAI Codex. The five branch names identify who will review each area. The import commits preserve the example’s provenance. They do not represent work authored by those reviewers.
+This branch contains the reporting component assigned to Eyosyas and the shared WFP snapshot. The SQL and checks come from an existing worked example generated with OpenAI Codex.
 
-Use [the combined project on main](https://github.com/eyosyasgg/ethiopian-market-price-monitor-b7/tree/main) for setup and verification. Each work branch contains one part of that project. Its four commits build on the shared `reference-base` tag. Read the [commit guide](https://github.com/eyosyasgg/ethiopian-market-price-monitor-b7/blob/main/docs/code-map.md) for the sequence and exact source files.
+## Reports
 
-| Reviewer | Area | Code |
-|---|---|---|
-| Elias | Model, summary views and index | [work/elias](https://github.com/eyosyasgg/ethiopian-market-price-monitor-b7/tree/work/elias) |
-| Eman | CSV import and provenance | [work/eman](https://github.com/eyosyasgg/ethiopian-market-price-monitor-b7/tree/work/eman) |
-| Eyosyas | Reports and the B7 comparison | [work/eyosyas](https://github.com/eyosyasgg/ethiopian-market-price-monitor-b7/tree/work/eyosyas) |
-| Natnael | Cases and audited decisions | [work/natnael](https://github.com/eyosyasgg/ethiopian-market-price-monitor-b7/tree/work/natnael) |
-| Sarda | Roles, CLI and recovery | [work/sarda](https://github.com/eyosyasgg/ethiopian-market-price-monitor-b7/tree/work/sarda) |
+Each report uses the [shared calendar and series filters](sql/reports/calendar.sql). The application combines the calendar with one of these queries and binds the selected parameters.
 
-## Working with the reference
+| Query | Result |
+| --- | --- |
+| [Price history](sql/reports/history.sql) | Every selected month, including gaps |
+| [Market comparison](sql/reports/compare.sql) | Matched prices, signed differences and excluded months |
+| [Changes](sql/reports/changes.sql) | Price changes between consecutive months that meet the threshold |
+| [Coverage](sql/reports/coverage.sql) | Distinct months per market and source flag |
+| [B7 comparison](sql/reports/b7.sql) | Four months of evidence for each qualifying result |
 
-Start new changes from the combined `main` branch. Use your own Git identity and link the tests you actually ran in your pull request. Keep student IDs, credentials and database dumps private.
+B7 compares retail wheat flour (58) in Chifra (3672) and Abaala (511) during 2025. Prices are in ETB per 100 KG with the exact flag `actual`. Both markets must have prices in all four months. Exactly one market must exceed its own high from the previous three calendar months.
 
-The unmodified market directory and price snapshot come from the World Food Programme, WFP Price Database, [Ethiopia via HDX](https://data.humdata.org/dataset/wfp-food-prices-for-ethiopia) under [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/legalcode). The [source notes](Data_Source.txt) give file checksums and retrieval details.
+## Integration status
+
+The [report checks](tests/check_reports.py) depend on a populated PostgreSQL database, the `monitor` Python module and the `support` test helper. The database schema, loader, application and test harness are pending. The checks cannot run on this branch alone.
+
+Each teammate can branch from the latest `main`, commit their own implementation and tests using their own Git account, and open a pull request.
+
+## Data
+
+The unmodified [market directory](wfp_markets_eth.csv) and [price snapshot](wfp_food_prices_eth.csv) come from the World Food Programme, WFP Price Database, [Ethiopia via HDX](https://data.humdata.org/dataset/wfp-food-prices-for-ethiopia), under [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/legalcode). See the [source notes and checksums](Data_Source.txt).

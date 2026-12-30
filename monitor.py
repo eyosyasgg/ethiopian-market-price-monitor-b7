@@ -113,8 +113,11 @@ def run(connection, args):
     if command == "file":
         return connection.execute("SELECT * FROM monitor.file_case(%s, %s, %s)",
                                   (args.observation, args.reason, args.priority)).fetchone()
-    return connection.execute("SELECT monitor.resolve_case(%s, %s, %s) AS resolved",
-                              (args.case_id, args.decision, args.reason)).fetchone()
+    result = connection.execute("SELECT monitor.resolve_case(%s, %s, %s) AS resolved",
+                                (args.case_id, args.decision, args.reason)).fetchone()
+    if not result["resolved"]:
+        raise ValueError(f"case {args.case_id} was not resolved: it does not exist or already has a decision")
+    return result
 
 
 def main():

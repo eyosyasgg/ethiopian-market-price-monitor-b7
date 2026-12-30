@@ -1,0 +1,49 @@
+                                                                                                                                               QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Merge Left Join  (cost=308.13..362.75 rows=21 width=52) (actual rows=21.00 loops=1)
+   Merge Cond: (m.market_id = selected.market_id)
+   Buffers: shared hit=101
+   CTE selected
+     ->  Bitmap Heap Scan on observation  (cost=6.81..293.96 rows=105 width=52) (actual rows=305.00 loops=1)
+           Recheck Cond: ((commodity_id = 58) AND (unit = '100 KG'::text) AND (price_type = 'Retail'::text) AND (currency = 'ETB'::text) AND (price_flag = ANY ('{actual}'::text[])) AND (observed_on >= '2025-01-01'::date) AND (observed_on < '2026-01-01 00:00:00'::timestamp without time zone))
+           Heap Blocks: exact=92
+           Buffers: shared hit=97
+           ->  Bitmap Index Scan on report_series_lookup  (cost=0.00..6.78 rows=105 width=0) (actual rows=305.00 loops=1)
+                 Index Cond: ((commodity_id = 58) AND (unit = '100 KG'::text) AND (price_type = 'Retail'::text) AND (currency = 'ETB'::text) AND (price_flag = ANY ('{actual}'::text[])) AND (observed_on >= '2025-01-01'::date) AND (observed_on < '2026-01-01 00:00:00'::timestamp without time zone))
+                 Index Searches: 1
+                 Buffers: shared hit=5
+   ->  Sort  (cost=8.55..8.60 rows=21 width=12) (actual rows=21.00 loops=1)
+         Sort Key: m.market_id
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=4
+         ->  Seq Scan on market m  (cost=0.00..8.09 rows=21 width=12) (actual rows=21.00 loops=1)
+               Filter: (admin1 = 'Afar'::text)
+               Rows Removed by Filter: 306
+               Buffers: shared hit=4
+   ->  GroupAggregate  (cost=5.62..7.46 rows=105 width=12) (actual rows=37.00 loops=1)
+         Group Key: selected.market_id
+         Buffers: shared hit=97
+         ->  Sort  (cost=5.62..5.89 rows=105 width=8) (actual rows=305.00 loops=1)
+               Sort Key: selected.market_id, selected.month
+               Sort Method: quicksort  Memory: 32kB
+               Buffers: shared hit=97
+               ->  CTE Scan on selected  (cost=0.00..2.10 rows=105 width=8) (actual rows=305.00 loops=1)
+                     Storage: Memory  Maximum Storage: 43kB
+                     Buffers: shared hit=97
+   SubPlan 2
+     ->  Aggregate  (cost=2.43..2.44 rows=1 width=32) (actual rows=1.00 loops=21)
+           ->  Nested Loop Left Join  (cost=2.37..2.43 rows=1 width=40) (actual rows=1.00 loops=21)
+                 Join Filter: (selected_1.price_flag = requested.flag)
+                 ->  Function Scan on unnest requested  (cost=0.00..0.01 rows=1 width=32) (actual rows=1.00 loops=21)
+                 ->  GroupAggregate  (cost=2.37..2.39 rows=1 width=44) (actual rows=0.33 loops=21)
+                       Group Key: selected_1.price_flag
+                       ->  Sort  (cost=2.37..2.38 rows=1 width=40) (actual rows=3.62 loops=21)
+                             Sort Key: selected_1.price_flag, selected_1.month
+                             Sort Method: quicksort  Memory: 25kB
+                             ->  CTE Scan on selected selected_1  (cost=0.00..2.36 rows=1 width=40) (actual rows=3.62 loops=21)
+                                   Filter: (market_id = m.market_id)
+                                   Rows Removed by Filter: 301
+                                   Storage: Memory  Maximum Storage: 43kB
+ Planning Time: 0.180 ms
+ Execution Time: 0.599 ms
+(46 rows)

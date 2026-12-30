@@ -1,0 +1,64 @@
+=== Roles, tables and permissions
+psql:sql/32_resolution.sql:28: NOTICE:  trigger "audit_resolution_trigger" for relation "monitor.review_case" does not exist, skipping
+
+=== Roles again (must be safe to repeat)
+psql:sql/roles.sql:15: NOTICE:  role "price_reviewer" has already been granted membership in role "price_analyst" by role "postgres"
+
+=== Import
+{
+  "run_id": 1,
+  "markets_loaded": 327,
+  "observations_loaded": 66125,
+  "unchanged": 0,
+  "rejected": 0,
+  "rejection_details": []
+}
+
+=== Team checks, backup and restore
+PostgreSQL 18.7 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 16.2.1 20260810, 64-bit
+Reports: 12 history months, 11 matched, April excluded; no change across April; zero-coverage markets retained.
+B7: August 2025 / Chifra; November 2025 / Abaala. August tie at Abaala does not count.
+B7 fixtures: strict tie, two breakouts, and an added missing month checked; synthetic rows rolled back.
+Role tests: analyst and importer cannot file; reviewer cannot update source prices or audit records.
+Review: observation 52524 filed as case 1; repeat filing returned the same open case.
+Queue: high priority first and oldest first within high. Concurrent resolution: observed lock wait, one commit and one audit row.
+Rollback after successful write preserved Open status and zero audit rows; direct SQL resolution triggered auditing.
+Rejected verification_prices.csv line 3: duplicate observation key in input
+Rejected verification_prices.csv line 4: invalid numeric value: '-42'
+Reimport: 66,452 source rows unchanged; zero new observations; case history and observation identity preserved.
+EXPLAIN ANALYZE before:
+Merge Left Join  (cost=1010.82..1063.93 rows=21 width=52) (actual rows=21.00 loops=1)
+    ->  Bitmap Heap Scan on observation  (cost=709.70..996.83 rows=102 width=52) (actual rows=305.00 loops=1)
+          ->  Bitmap Index Scan on observation_market_id_observed_on_commodity_id_unit_price_t_key  (cost=0.00..709.67 rows=105 width=0) (actual rows=305.00 loops=1)
+          ->  Nested Loop Left Join  (cost=2.31..2.36 rows=1 width=40) (actual rows=1.00 loops=21)
+                Join Filter: (selected_1.price_flag = requested.flag)
+Execution Time: 1.789 ms
+EXPLAIN ANALYZE after:
+Merge Left Join  (cost=303.08..356.19 rows=21 width=52) (actual rows=21.00 loops=1)
+    ->  Bitmap Heap Scan on observation  (cost=6.74..289.09 rows=102 width=52) (actual rows=305.00 loops=1)
+          ->  Bitmap Index Scan on report_series_lookup  (cost=0.00..6.71 rows=102 width=0) (actual rows=305.00 loops=1)
+          ->  Nested Loop Left Join  (cost=2.31..2.36 rows=1 width=40) (actual rows=1.00 loops=21)
+                Join Filter: (selected_1.price_flag = requested.flag)
+Execution Time: 0.901 ms
+Coverage plan comparison: all 21 result rows identical.
+Restore verified: {'market': 327, 'commodity': 96, 'observation': 66125, 'import_run': 3, 'import_rejection': 2, 'review_case': 3, 'resolution_audit': 1, 'monthly_summary': 66125}
+Review history identical across databases (3 cases).
+All integration checks passed.
+
+=== Permissions
+demo_analyst: 2 allowed, 11 denied, as expected
+demo_reviewer: 5 allowed, 8 denied, as expected
+demo_importer: 2 allowed, 10 denied, as expected
+A login with no group role: denied, as expected
+Permissions: 39 checks passed. No data was changed.
+
+=== Commands
+Help: all ten commands listed
+Bad input: five mistakes refused with a clear message
+Reports: history, compare, changes, coverage and b7 returned the expected results
+SQL injection attempt: treated as text, nothing was dropped
+Review: observation 54885 filed as case 2, resolved once, second attempt refused
+No database: reported as an error
+CLI: all checks passed.
+
+ALL CHECKS PASSED

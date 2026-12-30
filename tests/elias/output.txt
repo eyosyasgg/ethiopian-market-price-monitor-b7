@@ -1,0 +1,68 @@
+=== 00_load
+ markets | commodities | observations
+---------+-------------+--------------
+     327 |          96 |        66125
+(1 row)
+
+ no_lat | no_lon | no_admin1 | no_admin2
+--------+--------+-----------+-----------
+      1 |      1 |         1 |         1
+(1 row)
+
+=== 01_catalog
+1a duplicate market_id: expect unique violation
+psql:tests/elias/01_catalog.sql:5: ERROR:  duplicate key value violates unique constraint "market_pkey"
+1b no coordinates: expect success
+1c latitude 95: expect check violation
+psql:tests/elias/01_catalog.sql:9: ERROR:  new row for relation "market" violates check constraint "market_latitude_check"
+1d only latitude given: see what happens
+1e duplicate commodity_id: expect unique violation
+psql:tests/elias/01_catalog.sql:13: ERROR:  duplicate key value violates unique constraint "commodity_pkey"
+=== 02_observation
+2a unknown market: expect FK violation
+psql:tests/elias/02_observation.sql:6: ERROR:  insert or update on table "observation" violates foreign key constraint "observation_market_id_fkey"
+2b first row: success
+2c same key again: expect unique violation
+psql:tests/elias/02_observation.sql:10: ERROR:  duplicate key value violates unique constraint "observation_market_id_observed_on_commodity_id_unit_price_t_key"
+2d same key, other flag: expect unique violation (flag is not in the key)
+psql:tests/elias/02_observation.sql:12: ERROR:  duplicate key value violates unique constraint "observation_market_id_observed_on_commodity_id_unit_price_t_key"
+2e same date, two other series: expect success
+2f delete a referenced market: expect FK violation
+psql:tests/elias/02_observation.sql:17: ERROR:  update or delete on table "market" violates foreign key constraint "observation_market_id_fkey" on table "observation"
+=== 03_monthly
+before refresh: expect 0 rows
+ month | price_flag | n | mean | min | max
+-------+------------+---+------+-----+-----
+(0 rows)
+
+ refresh_summary
+-----------------
+
+(1 row)
+
+after refresh: expect 3 rows matching the hand values
+   month    | price_flag | n | mean  | min | max
+------------+------------+---+-------+-----+-----
+ 2030-01-01 | actual     | 2 | 15.00 |  10 |  20
+ 2030-01-01 | aggregate  | 1 | 40.00 |  40 |  40
+ 2030-02-01 | actual     | 1 | 30.00 |  30 |  30
+(3 rows)
+
+ refresh_summary
+-----------------
+
+(1 row)
+
+fixture removed: expect 0 rows
+ month | price_flag | n | mean | min | max
+-------+------------+---+------+-----+-----
+(0 rows)
+
+=== 04_coverage
+ rows_before | rows_after | differing
+-------------+------------+-----------
+          21 |         21 |         0
+(1 row)
+
+=== Natnael's tables on top of this schema
+ok

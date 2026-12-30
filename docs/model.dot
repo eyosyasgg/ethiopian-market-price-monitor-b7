@@ -1,0 +1,19 @@
+digraph model {
+  graph [rankdir=TB bgcolor=transparent pad=0.15 nodesep=0.25 ranksep=0.46 splines=polyline];
+  node [shape=box style="rounded,filled" fillcolor="#eef5f3" color="#8aa49b" fontname="DejaVu Sans" fontsize=10 margin="0.15,0.10"];
+  edge [color="#56756a" fontcolor="#294b40" fontname="DejaVu Sans" fontsize=9 arrowsize=0.65];
+  market [label="Market\nPK market_id"];
+  commodity [label="Commodity\nPK commodity_id"];
+  observation [label="Observation\nPK observation_id\nFK market_id, commodity_id"];
+  review [label="Review case\nPK case_id · FK observation_id"];
+  audit [label="Resolution audit\nPK / FK case_id"];
+  run [label="Import run\nPK run_id"];
+  reject [label="Import rejection\nPK run_id, filename, line_number\nFK run_id"];
+  {rank=same; market; commodity; run;}
+  {rank=same; observation; reject;}
+  market -> observation [label="1 → 0..*"];
+  commodity -> observation [label="1 → 0..*"];
+  observation -> review [label="1 → 0..*"];
+  review -> audit [label="1 → 0..1"];
+  run -> reject [label="1 → 0..*"];
+}

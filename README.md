@@ -2,7 +2,20 @@
 
 CS2030 · Section B · Group 7
 
-This branch contains the shared WFP snapshot and reference queries for the reporting component. Eyosyas is responsible for reviewing the queries and their tests.
+The monitor imports WFP price observations into PostgreSQL, compares monthly prices and lets reviewers record decisions about individual observations.
+
+## Run the project
+
+Install Python 3.10+ and PostgreSQL 16+ with the server and command-line tools on your PATH. From the repository root, use a virtual environment and run as a regular user.
+
+```sh
+python -m pip install -r requirements.txt
+python tests/sarda/run_checks.py
+```
+
+The runner starts an isolated temporary PostgreSQL server on localhost, imports the snapshot, checks the reports and review workflow, verifies a backup in a second database and tests the permissions and CLI. It removes the test server when finished. Use a private development machine because the temporary server allows passwordless local connections.
+
+See the [runbook](docs/runbook.md) for manual setup and the [verification log](docs/verification.txt) for the integration run. The snapshot loaded 327 markets and 66,125 observations. B7 identified Chifra in August 2025 and Abaala in November 2025.
 
 ## Reports
 
@@ -18,11 +31,15 @@ Each report uses the [shared calendar and series filters](sql/reports/calendar.s
 
 B7 compares retail wheat flour (58) in Chifra (3672) and Abaala (511) during 2025. Prices are in ETB per 100 KG with the exact flag `actual`. Both markets must have prices in all four months. Exactly one market must exceed its own high from the previous three calendar months.
 
-## Integration status
+## Team responsibilities and checks
 
-The [report checks](tests/check_reports.py) depend on a populated PostgreSQL database, the `monitor` Python module and the `support` test helper. The database schema, loader, application and test harness are pending. The checks cannot run on this branch alone.
-
-Each teammate can branch from the latest `main`, commit their own implementation and tests using their own Git account, and open a pull request.
+| Member | Component | Verification |
+| --- | --- | --- |
+| Elias | [Database model](docs/model.svg) and [index](sql/report_index.sql) | [Model and coverage checks](tests/elias/RESULTS.md) |
+| Eman | [CSV import](importer.py) | [Validation tests](tests/check_validation.py) |
+| Eyosyas | [Reports and B7](sql/reports/) | [Report and edge case tests](tests/check_reports.py) |
+| Natnael | [Case filing](sql/31_filing.sql) and [audit](sql/32_resolution.sql) | [Concurrency and rollback tests](tests/natnael/) |
+| Sarda | [Command line](monitor.py) and [permissions](sql/40_grants.sql) | [CLI and access checks](tests/sarda/) and [restore test](tests/verify.py) |
 
 ## Data
 

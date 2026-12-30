@@ -20,11 +20,14 @@ PRICE_COLUMNS = PRICE_KEY + " price_flag price usd_price"
 
 
 def read_csv(raw, fields):
-    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
-    if reader.fieldnames != fields:
-        raise ValueError(f"expected CSV columns: {', '.join(fields)}")
-    for row in reader:
-        yield reader.line_num, row
+    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
+    try:
+        if reader.fieldnames != fields:
+            raise ValueError(f"expected CSV columns: {', '.join(fields)}")
+        for row in reader:
+            yield reader.line_num, row
+    except csv.Error as exc:
+        raise ValueError(f"malformed CSV after line {reader.line_num}: {exc}") from exc
 
 
 def required(value):
